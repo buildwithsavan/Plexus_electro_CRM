@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard | Plexus Electro CRM{% endblock %}
+{% block body_class %}dashboard-layout{% endblock %}
+
+{% block content %}
+<header class="topbar">
+    <div class="topbar-brand">
+        <div class="brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                <rect x="9" y="9" width="6" height="6"></rect>
+                <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
+            </svg>
+        </div>
+        <div>
+            <div class="brand-title">Plexus Electro</div>
+            <div class="brand-subtitle">CRM Admin Portal</div>
+        </div>
+    </div>
+
+    <div class="topbar-actions">
+        <span class="user-pill">{{ request.user.get_full_name|default:request.user.username }}</span>
+        <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary">Sign Out</button>
+        </form>
+    </div>
+</header>
+
+<main class="dashboard-main">
+    <section class="dashboard-card">
+        <span class="status-badge">Authenticated Admin Session</span>
+        <h1>Welcome, {{ request.user.get_full_name|default:request.user.username }}</h1>
+        <p>
+            You are signed in to the Plexus Electro CRM administration portal using Django's built-in authentication.
+        </p>
+
+        <div class="dashboard-links">
+            <a href="{% url 'admin:index' %}" class="btn btn-outline-accent">Open Django Admin</a>
+        </div>
+    </section>
+</main>
+{% endblock %}
