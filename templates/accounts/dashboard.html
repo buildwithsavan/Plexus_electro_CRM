@@ -36,6 +36,23 @@
             You are signed in to the Plexus Electro CRM administration portal using Django's built-in authentication.
         </p>
 
+        <div class="session-meta">
+            <div class="session-meta-item">
+                <span class="session-meta-label">Account</span>
+                <span class="session-meta-value">{{ request.user.username }}</span>
+            </div>
+            {% if login_at %}
+            <div class="session-meta-item">
+                <span class="session-meta-label">Signed In (UTC)</span>
+                <span class="session-meta-value">{{ login_at|date:"M d, Y H:i" }}</span>
+            </div>
+            {% endif %}
+            <div class="session-meta-item">
+                <span class="session-meta-label">Idle Timeout</span>
+                <span class="session-meta-value">{{ session_timeout_minutes }} min</span>
+            </div>
+        </div>
+
         <div class="dashboard-links">
             <a href="{% url 'admin:index' %}" class="btn btn-outline-accent">Open Django Admin</a>
         </div>

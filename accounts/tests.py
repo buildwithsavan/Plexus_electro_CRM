@@ -1,4 +1,6 @@
+import time
 from django.contrib.auth import get_user_model
+from django.contrib.sessions.models import Session
 from django.test import TestCase
 from django.urls import reverse
 
@@ -181,3 +183,69 @@ class AdminLoginTests(TestCase):
         post_response = self.client.post(self.logout_url)
         self.assertRedirects(post_response, self.login_url)
         self.assertFalse(post_response.wsgi_request.user.is_authenticated)
+
+    def test_login_sets_session_metadata_and_dashboard_prevents_caching(self):
+        self.client.post(
+            self.login_url,
+            {'username': 'crm_admin', 'password': 'AdminPass123!'},
+        )
+        session = self.client.session
+        self.assertIn('login_at', session)
+        self.assertIn('last_activity', session)
+
+        dashboard_response = self.client.get(self.dashboard_url)
+        self.assertEqual(dashboard_response.status_code, 200)
+        self.assertContains(dashboard_response, 'Idle Timeout')
+        cache_control = dashboard_response.get('Cache-Control', '')
+        self.assertIn('no-store', cache_control)
+        self.assertIn('no-cache', cache_control)
+
+    def test_logout_flushes_session_from_database_and_shows_message(self):
+        self.client.post(
+            self.login_url,
+            {'username': 'crm_admin', 'password': 'AdminPass123!'},
+        )
+        old_session_key = self.client.session.session_key
+        self.assertTrue(Session.objects.filter(session_key=old_session_key).exists())
+
+        logout_response = self.client.post(self.logout_url, follow=True)
+        self.assertRedirects(logout_response, self.login_url)
+        self.assertFalse(Session.objects.filter(session_key=old_session_key).exists())
+        self.assertContains(logout_response, 'You have been signed out successfully.')
+        self.assertFalse(logout_response.wsgi_request.user.is_authenticated)
+
+        after_logout = self.client.get(self.dashboard_url)
+        self.assertRedirects(after_logout, f'{self.login_url}?next={self.dashboard_url}')
+
+    def test_idle_session_timeout_logs_out_user_and_flushes_session(self):
+        self.client.post(
+            self.login_url,
+            {'username': 'crm_admin', 'password': 'AdminPass123!'},
+        )
+        session = self.client.session
+        old_session_key = session.session_key
+        session['last_activity'] = time.time() - 3600
+        session.save()
+
+        response = self.client.get(self.dashboard_url, follow=True)
+        self.assertRedirects(response, f'{self.login_url}?next={self.dashboard_url}')
+        self.assertFalse(Session.objects.filter(session_key=old_session_key).exists())
+        self.assertFalse(response.wsgi_request.user.is_authenticated)
+        self.assertContains(
+            response,
+            'Your session expired due to inactivity. Please sign in again.',
+        )
+
+    def test_active_session_refreshes_last_activity(self):
+        self.client.post(
+            self.login_url,
+            {'username': 'crm_admin', 'password': 'AdminPass123!'},
+        )
+        session = self.client.session
+        stale_activity = time.time() - 60
+        session['last_activity'] = stale_activity
+        session.save()
+
+        response = self.client.get(self.dashboard_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertGreater(self.client.session['last_activity'], stale_activity)
