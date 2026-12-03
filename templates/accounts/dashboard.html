@@ -5,153 +5,198 @@
 {% block body_class %}dashboard-body{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}?v=2">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}?v=3">
 {% endblock %}
 
 {% block content %}
-<div class="admin-shell">
-    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
-
-    <aside class="admin-sidebar" id="admin-sidebar" aria-label="Admin navigation">
-        <div class="sidebar-header">
-            <a href="{% url 'dashboard' %}" class="sidebar-brand">
+<div class="d-flex admin-shell">
+    <aside
+        class="offcanvas-lg offcanvas-start admin-sidebar"
+        tabindex="-1"
+        id="adminSidebar"
+        aria-labelledby="adminSidebarLabel"
+    >
+        <div class="sidebar-header d-flex align-items-center justify-content-between gap-2">
+            <a href="{% url 'dashboard' %}" class="sidebar-brand" id="adminSidebarLabel">
                 <span class="brand-title">Plexus Electro</span>
                 <span class="brand-subtitle">CRM Admin</span>
             </a>
-            <button type="button" class="sidebar-close-btn" id="sidebar-close-btn" aria-label="Close navigation">
+            <button
+                type="button"
+                class="btn btn-sidebar-control d-lg-none"
+                data-bs-dismiss="offcanvas"
+                data-bs-target="#adminSidebar"
+                aria-label="Close navigation"
+            >
                 Close
             </button>
         </div>
 
-        <nav class="sidebar-scroll" aria-label="Sidebar modules">
-            <ul class="sidebar-nav">
-                <li>
-                    <a href="{% url 'dashboard' %}" class="sidebar-link is-active">Dashboard</a>
-                </li>
-                <li>
-                    <a href="#pipeline-overview" class="sidebar-link">Analytics</a>
-                </li>
-                <li>
-                    <a href="#kpi-summary" class="sidebar-link">Customer</a>
-                </li>
-                <li>
-                    <a href="#pipeline-overview" class="sidebar-link">Quotations</a>
-                </li>
-                <li>
-                    <a href="#activity-feed" class="sidebar-link">Product</a>
-                </li>
-                <li>
-                    <a href="#activity-feed" class="sidebar-link">Inventory</a>
-                </li>
-                <li>
-                    <a href="{% url 'admin:index' %}" class="sidebar-link">Django Admin</a>
-                </li>
-            </ul>
-        </nav>
+        <div class="offcanvas-body sidebar-body">
+            <nav class="sidebar-scroll" aria-label="Sidebar modules">
+                <ul class="nav flex-column sidebar-nav gap-1">
+                    <li class="nav-item">
+                        <a href="{% url 'dashboard' %}" class="nav-link active" aria-current="page">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#pipeline-overview" class="nav-link">Analytics</a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#kpi-summary" class="nav-link">Customer</a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#pipeline-overview" class="nav-link">Quotations</a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#activity-feed" class="nav-link">Product</a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#activity-feed" class="nav-link">Inventory</a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'admin:index' %}" class="nav-link">Django Admin</a>
+                    </li>
+                </ul>
+            </nav>
 
-        <div class="sidebar-footer">
-            <div class="sidebar-user">
-                <div class="user-name">{{ request.user.get_full_name|default:request.user.username }}</div>
-                <div class="user-role">Staff Administrator</div>
+            <div class="sidebar-footer d-flex flex-column gap-3">
+                <div>
+                    <div class="user-name">{{ request.user.get_full_name|default:request.user.username }}</div>
+                    <div class="user-role">Staff Administrator</div>
+                </div>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-theme-secondary w-100">Log Out</button>
+                </form>
             </div>
-            <form method="post" action="{% url 'logout' %}">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-secondary sidebar-logout-btn">Log Out</button>
-            </form>
         </div>
     </aside>
 
-    <div class="admin-workspace">
-        <header class="workspace-topbar">
-            <div class="topbar-left">
-                <button type="button" class="sidebar-toggle-btn" id="sidebar-toggle-btn" aria-label="Open navigation">
-                    Menu
-                </button>
-                <div>
-                    <h1 class="page-title">Admin Dashboard</h1>
-                    <p class="page-subtitle">Plexus Electro CRM Control Center</p>
+    <div class="flex-grow-1 min-w-0 d-flex flex-column">
+        <nav class="navbar navbar-expand-lg sticky-top admin-navbar" aria-label="Top navigation">
+            <div class="container-fluid px-0 d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-3">
+                    <button
+                        type="button"
+                        class="btn btn-sidebar-control d-lg-none"
+                        data-bs-toggle="offcanvas"
+                        data-bs-target="#adminSidebar"
+                        aria-controls="adminSidebar"
+                        aria-label="Open navigation"
+                    >
+                        Menu
+                    </button>
+                    <div>
+                        <h1 class="navbar-page-title">Admin Dashboard</h1>
+                        <p class="navbar-page-subtitle">Plexus Electro CRM Control Center</p>
+                    </div>
                 </div>
             </div>
-        </header>
+        </nav>
 
-        <main class="workspace-content">
-            <section id="kpi-summary" class="kpi-grid" aria-label="Key metrics placeholders">
-                <article class="kpi-card">
-                    <span class="kpi-label">Total Customers</span>
-                    <div class="kpi-value">--</div>
-                    <div class="kpi-placeholder-note">Customers module placeholder</div>
-                </article>
+        <main class="container-fluid p-3 p-lg-4">
+            <section id="kpi-summary" class="row g-3 mb-4" aria-label="Key metrics placeholders">
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <article class="card theme-card h-100">
+                        <div class="card-body p-3 p-md-4">
+                            <div class="kpi-label mb-2">Total Customers</div>
+                            <div class="kpi-value mb-1">--</div>
+                            <div class="kpi-placeholder-note">Customers module placeholder</div>
+                        </div>
+                    </article>
+                </div>
 
-                <article class="kpi-card">
-                    <span class="kpi-label">Active Leads</span>
-                    <div class="kpi-value">--</div>
-                    <div class="kpi-placeholder-note">Leads module placeholder</div>
-                </article>
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <article class="card theme-card h-100">
+                        <div class="card-body p-3 p-md-4">
+                            <div class="kpi-label mb-2">Active Leads</div>
+                            <div class="kpi-value mb-1">--</div>
+                            <div class="kpi-placeholder-note">Leads module placeholder</div>
+                        </div>
+                    </article>
+                </div>
 
-                <article class="kpi-card">
-                    <span class="kpi-label">Open Service Tickets</span>
-                    <div class="kpi-value">--</div>
-                    <div class="kpi-placeholder-note">Support module placeholder</div>
-                </article>
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <article class="card theme-card h-100">
+                        <div class="card-body p-3 p-md-4">
+                            <div class="kpi-label mb-2">Open Service Tickets</div>
+                            <div class="kpi-value mb-1">--</div>
+                            <div class="kpi-placeholder-note">Support module placeholder</div>
+                        </div>
+                    </article>
+                </div>
 
-                <article class="kpi-card">
-                    <span class="kpi-label">Monthly Orders</span>
-                    <div class="kpi-value">--</div>
-                    <div class="kpi-placeholder-note">Orders module placeholder</div>
-                </article>
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <article class="card theme-card h-100">
+                        <div class="card-body p-3 p-md-4">
+                            <div class="kpi-label mb-2">Monthly Orders</div>
+                            <div class="kpi-value mb-1">--</div>
+                            <div class="kpi-placeholder-note">Orders module placeholder</div>
+                        </div>
+                    </article>
+                </div>
             </section>
 
-            <section class="dashboard-grid">
-                <article id="pipeline-overview" class="panel-card">
-                    <div class="panel-header">
-                        <h3 class="panel-title">Pipeline &amp; Revenue Overview</h3>
-                        <p class="panel-subtitle">Placeholder chart &amp; upcoming CRM activity stream</p>
-                    </div>
+            <section class="row g-4 align-items-start">
+                <div class="col-12 col-lg-7">
+                    <article id="pipeline-overview" class="card theme-card">
+                        <div class="card-body p-3 p-md-4">
+                            <div class="mb-3">
+                                <h2 class="panel-title mb-1">Pipeline &amp; Revenue Overview</h2>
+                                <p class="panel-subtitle mb-0">Placeholder chart &amp; upcoming CRM activity stream</p>
+                            </div>
 
-                    <div class="placeholder-chart" aria-hidden="true">
-                        <div class="chart-bar chart-bar-1"></div>
-                        <div class="chart-bar chart-bar-2"></div>
-                        <div class="chart-bar chart-bar-3"></div>
-                        <div class="chart-bar chart-bar-4"></div>
-                        <div class="chart-bar chart-bar-5"></div>
-                        <div class="chart-bar chart-bar-6"></div>
-                    </div>
+                            <div class="placeholder-chart mb-3" aria-hidden="true">
+                                <div class="chart-bar chart-bar-1"></div>
+                                <div class="chart-bar chart-bar-2"></div>
+                                <div class="chart-bar chart-bar-3"></div>
+                                <div class="chart-bar chart-bar-4"></div>
+                                <div class="chart-bar chart-bar-5"></div>
+                                <div class="chart-bar chart-bar-6"></div>
+                            </div>
 
-                    <div id="activity-feed" class="placeholder-list">
-                        <div class="placeholder-row">
-                            <div class="placeholder-row-title">Recent Leads &amp; Inquiries</div>
-                            <div class="placeholder-row-meta">Connect leads model to populate recent submissions</div>
+                            <div id="activity-feed" class="d-flex flex-column gap-2">
+                                <div class="placeholder-row">
+                                    <div class="placeholder-row-title">Recent Leads &amp; Inquiries</div>
+                                    <div class="placeholder-row-meta">Connect leads model to populate recent submissions</div>
+                                </div>
+                                <div class="placeholder-row">
+                                    <div class="placeholder-row-title">Service &amp; Repair Queue</div>
+                                    <div class="placeholder-row-meta">Connect service tickets to track SLA progress</div>
+                                </div>
+                            </div>
                         </div>
-                        <div class="placeholder-row">
-                            <div class="placeholder-row-title">Service &amp; Repair Queue</div>
-                            <div class="placeholder-row-meta">Connect service tickets to track SLA progress</div>
-                        </div>
-                    </div>
-                </article>
+                    </article>
+                </div>
 
-                <article id="session-status" class="panel-card">
-                    <div class="panel-header">
-                        <h3 class="panel-title">Active Admin Session</h3>
-                        <p class="panel-subtitle">Authentication &amp; session lifecycle status</p>
-                    </div>
+                <div class="col-12 col-lg-5">
+                    <article id="session-status" class="card theme-card">
+                        <div class="card-body p-3 p-md-4">
+                            <div class="mb-3">
+                                <h2 class="panel-title mb-1">Active Admin Session</h2>
+                                <p class="panel-subtitle mb-0">Authentication &amp; session lifecycle status</p>
+                            </div>
 
-                    <div class="session-meta-list">
-                        <div class="session-meta-item">
-                            <span class="session-meta-label">Account</span>
-                            <span class="session-meta-value">{{ request.user.username }}</span>
+                            <div class="d-flex flex-column gap-2">
+                                <div class="session-meta-item d-flex align-items-center justify-content-between gap-2">
+                                    <span class="session-meta-label">Account</span>
+                                    <span class="session-meta-value">{{ request.user.username }}</span>
+                                </div>
+                                {% if login_at %}
+                                <div class="session-meta-item d-flex align-items-center justify-content-between gap-2">
+                                    <span class="session-meta-label">Signed In (UTC)</span>
+                                    <span class="session-meta-value">{{ login_at|date:"M d, Y H:i" }}</span>
+                                </div>
+                                {% endif %}
+                                <div class="session-meta-item d-flex align-items-center justify-content-between gap-2">
+                                    <span class="session-meta-label">Idle Timeout</span>
+                                    <span class="session-meta-value">{{ session_timeout_minutes }} min</span>
+                                </div>
+                            </div>
                         </div>
-                        {% if login_at %}
-                        <div class="session-meta-item">
-                            <span class="session-meta-label">Signed In (UTC)</span>
-                            <span class="session-meta-value">{{ login_at|date:"M d, Y H:i" }}</span>
-                        </div>
-                        {% endif %}
-                        <div class="session-meta-item">
-                            <span class="session-meta-label">Idle Timeout</span>
-                            <span class="session-meta-value">{{ session_timeout_minutes }} min</span>
-                        </div>
-                    </div>
-                </article>
+                    </article>
+                </div>
             </section>
         </main>
     </div>
@@ -159,26 +204,18 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
 <script>
     (function () {
-        const sidebar = document.getElementById('admin-sidebar');
-        const backdrop = document.getElementById('sidebar-backdrop');
-        const openBtn = document.getElementById('sidebar-toggle-btn');
-        const closeBtn = document.getElementById('sidebar-close-btn');
+        const sidebarEl = document.getElementById('adminSidebar');
+        if (!sidebarEl || typeof bootstrap === 'undefined') return;
 
-        function openSidebar() {
-            if (sidebar) sidebar.classList.add('is-open');
-            if (backdrop) backdrop.classList.add('is-open');
-        }
-
-        function closeSidebar() {
-            if (sidebar) sidebar.classList.remove('is-open');
-            if (backdrop) backdrop.classList.remove('is-open');
-        }
-
-        if (openBtn) openBtn.addEventListener('click', openSidebar);
-        if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
-        if (backdrop) backdrop.addEventListener('click', closeSidebar);
+        sidebarEl.querySelectorAll('.sidebar-scroll .nav-link[href^="#"]').forEach(function (link) {
+            link.addEventListener('click', function () {
+                const instance = bootstrap.Offcanvas.getInstance(sidebarEl);
+                if (instance) instance.hide();
+            });
+        });
     })();
 </script>
 {% endblock %}

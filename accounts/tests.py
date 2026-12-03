@@ -196,8 +196,11 @@ class AdminLoginTests(TestCase):
         dashboard_response = self.client.get(self.dashboard_url)
         self.assertEqual(dashboard_response.status_code, 200)
         self.assertContains(dashboard_response, 'css/theme.css')
+        self.assertContains(dashboard_response, 'bootstrap.min.css')
         self.assertContains(dashboard_response, 'accounts/css/dashboard.css')
-        self.assertContains(dashboard_response, 'admin-sidebar')
+        self.assertContains(dashboard_response, 'offcanvas-lg')
+        self.assertContains(dashboard_response, 'navbar')
+        self.assertContains(dashboard_response, 'adminSidebar')
         self.assertContains(dashboard_response, 'sidebar-scroll')
         for label in (
             'Dashboard',
