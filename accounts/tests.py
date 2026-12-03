@@ -195,6 +195,27 @@ class AdminLoginTests(TestCase):
 
         dashboard_response = self.client.get(self.dashboard_url)
         self.assertEqual(dashboard_response.status_code, 200)
+        self.assertContains(dashboard_response, 'css/theme.css')
+        self.assertContains(dashboard_response, 'accounts/css/dashboard.css')
+        self.assertContains(dashboard_response, 'admin-sidebar')
+        self.assertContains(dashboard_response, 'sidebar-scroll')
+        for label in (
+            'Dashboard',
+            'Analytics',
+            'Customer',
+            'Quotations',
+            'Product',
+            'Inventory',
+            'Django Admin',
+            'Log Out',
+        ):
+            self.assertContains(dashboard_response, label)
+        self.assertNotContains(dashboard_response, '<svg', status_code=200)
+        self.assertNotContains(dashboard_response, 'Soon', status_code=200)
+        self.assertNotContains(dashboard_response, 'Welcome,', status_code=200)
+        self.assertNotContains(dashboard_response, 'Open Django Admin', status_code=200)
+        self.assertNotContains(dashboard_response, 'session-pill', status_code=200)
+        self.assertContains(dashboard_response, 'Total Customers')
         self.assertContains(dashboard_response, 'Idle Timeout')
         cache_control = dashboard_response.get('Cache-Control', '')
         self.assertIn('no-store', cache_control)

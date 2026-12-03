@@ -1,61 +1,184 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}Admin Dashboard | Plexus Electro CRM{% endblock %}
-{% block body_class %}dashboard-layout{% endblock %}
+{% block body_class %}dashboard-body{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}?v=2">
+{% endblock %}
 
 {% block content %}
-<header class="topbar">
-    <div class="topbar-brand">
-        <div class="brand-mark" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="4" y="4" width="16" height="16" rx="2"></rect>
-                <rect x="9" y="9" width="6" height="6"></rect>
-                <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
-            </svg>
+<div class="admin-shell">
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+    <aside class="admin-sidebar" id="admin-sidebar" aria-label="Admin navigation">
+        <div class="sidebar-header">
+            <a href="{% url 'dashboard' %}" class="sidebar-brand">
+                <span class="brand-title">Plexus Electro</span>
+                <span class="brand-subtitle">CRM Admin</span>
+            </a>
+            <button type="button" class="sidebar-close-btn" id="sidebar-close-btn" aria-label="Close navigation">
+                Close
+            </button>
         </div>
-        <div>
-            <div class="brand-title">Plexus Electro</div>
-            <div class="brand-subtitle">CRM Admin Portal</div>
+
+        <nav class="sidebar-scroll" aria-label="Sidebar modules">
+            <ul class="sidebar-nav">
+                <li>
+                    <a href="{% url 'dashboard' %}" class="sidebar-link is-active">Dashboard</a>
+                </li>
+                <li>
+                    <a href="#pipeline-overview" class="sidebar-link">Analytics</a>
+                </li>
+                <li>
+                    <a href="#kpi-summary" class="sidebar-link">Customer</a>
+                </li>
+                <li>
+                    <a href="#pipeline-overview" class="sidebar-link">Quotations</a>
+                </li>
+                <li>
+                    <a href="#activity-feed" class="sidebar-link">Product</a>
+                </li>
+                <li>
+                    <a href="#activity-feed" class="sidebar-link">Inventory</a>
+                </li>
+                <li>
+                    <a href="{% url 'admin:index' %}" class="sidebar-link">Django Admin</a>
+                </li>
+            </ul>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <div class="user-name">{{ request.user.get_full_name|default:request.user.username }}</div>
+                <div class="user-role">Staff Administrator</div>
+            </div>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary sidebar-logout-btn">Log Out</button>
+            </form>
         </div>
+    </aside>
+
+    <div class="admin-workspace">
+        <header class="workspace-topbar">
+            <div class="topbar-left">
+                <button type="button" class="sidebar-toggle-btn" id="sidebar-toggle-btn" aria-label="Open navigation">
+                    Menu
+                </button>
+                <div>
+                    <h1 class="page-title">Admin Dashboard</h1>
+                    <p class="page-subtitle">Plexus Electro CRM Control Center</p>
+                </div>
+            </div>
+        </header>
+
+        <main class="workspace-content">
+            <section id="kpi-summary" class="kpi-grid" aria-label="Key metrics placeholders">
+                <article class="kpi-card">
+                    <span class="kpi-label">Total Customers</span>
+                    <div class="kpi-value">--</div>
+                    <div class="kpi-placeholder-note">Customers module placeholder</div>
+                </article>
+
+                <article class="kpi-card">
+                    <span class="kpi-label">Active Leads</span>
+                    <div class="kpi-value">--</div>
+                    <div class="kpi-placeholder-note">Leads module placeholder</div>
+                </article>
+
+                <article class="kpi-card">
+                    <span class="kpi-label">Open Service Tickets</span>
+                    <div class="kpi-value">--</div>
+                    <div class="kpi-placeholder-note">Support module placeholder</div>
+                </article>
+
+                <article class="kpi-card">
+                    <span class="kpi-label">Monthly Orders</span>
+                    <div class="kpi-value">--</div>
+                    <div class="kpi-placeholder-note">Orders module placeholder</div>
+                </article>
+            </section>
+
+            <section class="dashboard-grid">
+                <article id="pipeline-overview" class="panel-card">
+                    <div class="panel-header">
+                        <h3 class="panel-title">Pipeline &amp; Revenue Overview</h3>
+                        <p class="panel-subtitle">Placeholder chart &amp; upcoming CRM activity stream</p>
+                    </div>
+
+                    <div class="placeholder-chart" aria-hidden="true">
+                        <div class="chart-bar chart-bar-1"></div>
+                        <div class="chart-bar chart-bar-2"></div>
+                        <div class="chart-bar chart-bar-3"></div>
+                        <div class="chart-bar chart-bar-4"></div>
+                        <div class="chart-bar chart-bar-5"></div>
+                        <div class="chart-bar chart-bar-6"></div>
+                    </div>
+
+                    <div id="activity-feed" class="placeholder-list">
+                        <div class="placeholder-row">
+                            <div class="placeholder-row-title">Recent Leads &amp; Inquiries</div>
+                            <div class="placeholder-row-meta">Connect leads model to populate recent submissions</div>
+                        </div>
+                        <div class="placeholder-row">
+                            <div class="placeholder-row-title">Service &amp; Repair Queue</div>
+                            <div class="placeholder-row-meta">Connect service tickets to track SLA progress</div>
+                        </div>
+                    </div>
+                </article>
+
+                <article id="session-status" class="panel-card">
+                    <div class="panel-header">
+                        <h3 class="panel-title">Active Admin Session</h3>
+                        <p class="panel-subtitle">Authentication &amp; session lifecycle status</p>
+                    </div>
+
+                    <div class="session-meta-list">
+                        <div class="session-meta-item">
+                            <span class="session-meta-label">Account</span>
+                            <span class="session-meta-value">{{ request.user.username }}</span>
+                        </div>
+                        {% if login_at %}
+                        <div class="session-meta-item">
+                            <span class="session-meta-label">Signed In (UTC)</span>
+                            <span class="session-meta-value">{{ login_at|date:"M d, Y H:i" }}</span>
+                        </div>
+                        {% endif %}
+                        <div class="session-meta-item">
+                            <span class="session-meta-label">Idle Timeout</span>
+                            <span class="session-meta-value">{{ session_timeout_minutes }} min</span>
+                        </div>
+                    </div>
+                </article>
+            </section>
+        </main>
     </div>
+</div>
+{% endblock %}
 
-    <div class="topbar-actions">
-        <span class="user-pill">{{ request.user.get_full_name|default:request.user.username }}</span>
-        <form method="post" action="{% url 'logout' %}">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-secondary">Sign Out</button>
-        </form>
-    </div>
-</header>
+{% block scripts %}
+<script>
+    (function () {
+        const sidebar = document.getElementById('admin-sidebar');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        const openBtn = document.getElementById('sidebar-toggle-btn');
+        const closeBtn = document.getElementById('sidebar-close-btn');
 
-<main class="dashboard-main">
-    <section class="dashboard-card">
-        <span class="status-badge">Authenticated Admin Session</span>
-        <h1>Welcome, {{ request.user.get_full_name|default:request.user.username }}</h1>
-        <p>
-            You are signed in to the Plexus Electro CRM administration portal using Django's built-in authentication.
-        </p>
+        function openSidebar() {
+            if (sidebar) sidebar.classList.add('is-open');
+            if (backdrop) backdrop.classList.add('is-open');
+        }
 
-        <div class="session-meta">
-            <div class="session-meta-item">
-                <span class="session-meta-label">Account</span>
-                <span class="session-meta-value">{{ request.user.username }}</span>
-            </div>
-            {% if login_at %}
-            <div class="session-meta-item">
-                <span class="session-meta-label">Signed In (UTC)</span>
-                <span class="session-meta-value">{{ login_at|date:"M d, Y H:i" }}</span>
-            </div>
-            {% endif %}
-            <div class="session-meta-item">
-                <span class="session-meta-label">Idle Timeout</span>
-                <span class="session-meta-value">{{ session_timeout_minutes }} min</span>
-            </div>
-        </div>
+        function closeSidebar() {
+            if (sidebar) sidebar.classList.remove('is-open');
+            if (backdrop) backdrop.classList.remove('is-open');
+        }
 
-        <div class="dashboard-links">
-            <a href="{% url 'admin:index' %}" class="btn btn-outline-accent">Open Django Admin</a>
-        </div>
-    </section>
-</main>
+        if (openBtn) openBtn.addEventListener('click', openSidebar);
+        if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
+        if (backdrop) backdrop.addEventListener('click', closeSidebar);
+    })();
+</script>
 {% endblock %}
