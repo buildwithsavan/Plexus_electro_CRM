@@ -1,8 +1,13 @@
+import re
 import time
+
 from django.contrib.auth import get_user_model
 from django.contrib.sessions.models import Session
+from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
+
+from .models import PasswordResetOTP
 
 User = get_user_model()
 
@@ -32,13 +37,15 @@ class AdminLoginTests(TestCase):
         self.logout_url = reverse('logout')
         self.dashboard_url = reverse('dashboard')
 
-    def test_login_page_renders_without_registration_links(self):
+    def test_login_page_renders_expected_controls_and_links(self):
         response = self.client.get(self.login_url)
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'accounts/login.html')
         self.assertContains(response, 'css/theme.css')
-        self.assertContains(response, 'auth-layout')
-        self.assertContains(response, 'auth-card')
+        self.assertContains(response, 'auth-split-card')
+        self.assertContains(response, 'auth-card-media')
+        self.assertContains(response, 'auth-card-form')
+        self.assertContains(response, 'accounts/img/loginpage_image.jpg')
         self.assertNotContains(response, 'auth-split-layout', status_code=200)
         self.assertContains(response, 'Administrator Sign In')
         self.assertContains(response, 'Username or Email')
@@ -47,14 +54,9 @@ class AdminLoginTests(TestCase):
         self.assertContains(response, 'icon-eye-off')
         self.assertContains(response, 'style="display: none;"')
         self.assertContains(response, 'csrfmiddlewaretoken')
+        self.assertContains(response, reverse('forgot_password'))
+        self.assertContains(response, reverse('register'))
         self.assertNotContains(response, 'CRM Admin Portal', status_code=200)
-        self.assertNotContains(response, 'Register', status_code=200)
-        self.assertNotContains(response, 'Sign Up', status_code=200)
-
-    def test_no_registration_routes_exist(self):
-        for path in ('/register/', '/signup/', '/accounts/register/', '/accounts/signup/'):
-            response = self.client.get(path)
-            self.assertEqual(response.status_code, 404)
 
     def test_unauthenticated_dashboard_redirects_to_login(self):
         response = self.client.get(self.dashboard_url)
@@ -273,3 +275,265 @@ class AdminLoginTests(TestCase):
         response = self.client.get(self.dashboard_url)
         self.assertEqual(response.status_code, 200)
         self.assertGreater(self.client.session['last_activity'], stale_activity)
+
+
+class RegistrationTests(TestCase):
+    def setUp(self):
+        self.register_url = reverse('register')
+        self.login_url = reverse('login')
+
+    def test_registration_page_renders_required_fields_and_links(self):
+        response = self.client.get(self.register_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'register.html')
+        for text in (
+            'First Name',
+            'Last Name',
+            'Username',
+            'Email',
+            'Password',
+            'Confirm Password',
+            'Register',
+            'Login',
+        ):
+            self.assertContains(response, text)
+        self.assertContains(response, self.login_url)
+        self.assertContains(response, 'register-split-card')
+        self.assertContains(response, 'register-card-media')
+        self.assertContains(response, 'register-card-form')
+        self.assertContains(response, 'accounts/img/register_image.jpg')
+        self.assertNotContains(response, 'form-row-grid', status_code=200)
+        self.assertContains(response, 'data-target="id_password"')
+        self.assertContains(response, 'data-target="id_confirm_password"')
+        self.assertContains(response, 'maxlength="15"')
+        self.assertContains(response, 'style="display: none;"')
+
+    def test_valid_registration_hashes_password_and_redirects_to_login(self):
+        response = self.client.post(
+            self.register_url,
+            {
+                'first_name': 'Jane',
+                'last_name': 'Doe',
+                'username': 'janedoe',
+                'email': 'Jane.Doe@gmail.com',
+                'password': 'StrongUser#99',
+                'confirm_password': 'StrongUser#99',
+            },
+            follow=True,
+        )
+        self.assertRedirects(response, self.login_url)
+        self.assertContains(response, 'Registration successful.')
+
+        user = User.objects.get(username='janedoe')
+        self.assertEqual(user.first_name, 'Jane')
+        self.assertEqual(user.last_name, 'Doe')
+        self.assertEqual(user.email, 'jane.doe@gmail.com')
+        self.assertTrue(user.is_active)
+        self.assertFalse(user.is_staff)
+        self.assertNotEqual(user.password, 'StrongUser#99')
+        self.assertTrue(user.check_password('StrongUser#99'))
+
+    def test_registration_rejects_mismatched_passwords(self):
+        response = self.client.post(
+            self.register_url,
+            {
+                'first_name': 'Jane',
+                'last_name': 'Doe',
+                'username': 'janedoe',
+                'email': 'jane.doe@gmail.com',
+                'password': 'StrongUser#99',
+                'confirm_password': 'OtherPass#99',
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Password and Confirm Password do not match.')
+        self.assertFalse(User.objects.filter(username='janedoe').exists())
+
+    def test_registration_names_allow_digits_and_reject_symbols(self):
+        ok_resp = self.client.post(
+            self.register_url,
+            {
+                'first_name': 'Jane2',
+                'last_name': 'Doe9',
+                'username': 'janedoe2',
+                'email': 'jane2@gmail.com',
+                'password': 'StrongUser#99',
+                'confirm_password': 'StrongUser#99',
+            },
+            follow=True,
+        )
+        self.assertRedirects(ok_resp, self.login_url)
+        self.assertTrue(User.objects.filter(username='janedoe2', first_name='Jane2', last_name='Doe9').exists())
+
+        bad_resp = self.client.post(
+            self.register_url,
+            {
+                'first_name': 'Jane@',
+                'last_name': 'Doe!',
+                'username': 'janedoe3',
+                'email': 'jane3@gmail.com',
+                'password': 'StrongUser#99',
+                'confirm_password': 'StrongUser#99',
+            },
+        )
+        self.assertEqual(bad_resp.status_code, 200)
+        self.assertContains(bad_resp, 'First Name may contain only letters, digits, and spaces.')
+        self.assertContains(bad_resp, 'Last Name may contain only letters, digits, and spaces.')
+
+    def test_registration_username_alphanumeric_and_max_15(self):
+        for bad_username in ('jane_doe', 'jane.doe', 'jane-doe', 'jane doe'):
+            resp = self.client.post(
+                self.register_url,
+                {
+                    'first_name': 'Jane',
+                    'last_name': 'Doe',
+                    'username': bad_username,
+                    'email': 'jane.alnum@gmail.com',
+                    'password': 'StrongUser#99',
+                    'confirm_password': 'StrongUser#99',
+                },
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(
+                resp,
+                'Username may contain only letters and digits (no symbols or spaces).',
+            )
+
+        too_long_resp = self.client.post(
+            self.register_url,
+            {
+                'first_name': 'Jane',
+                'last_name': 'Doe',
+                'username': 'A' * 16,
+                'email': 'jane.long@gmail.com',
+                'password': 'StrongUser#99',
+                'confirm_password': 'StrongUser#99',
+            },
+        )
+        self.assertEqual(too_long_resp.status_code, 200)
+        self.assertContains(too_long_resp, 'Username must not exceed 15 characters.')
+
+    def test_registration_requires_gmail_and_max_15_password(self):
+        non_gmail_resp = self.client.post(
+            self.register_url,
+            {
+                'first_name': 'Jane',
+                'last_name': 'Doe',
+                'username': 'janeyahoo',
+                'email': 'jane@yahoo.com',
+                'password': 'StrongUser#99',
+                'confirm_password': 'StrongUser#99',
+            },
+        )
+        self.assertEqual(non_gmail_resp.status_code, 200)
+        self.assertContains(non_gmail_resp, 'Email must be a valid @gmail.com address.')
+
+        long_pw_resp = self.client.post(
+            self.register_url,
+            {
+                'first_name': 'Jane',
+                'last_name': 'Doe',
+                'username': 'janelongpw',
+                'email': 'janelongpw@gmail.com',
+                'password': 'A1!' + ('x' * 13),
+                'confirm_password': 'A1!' + ('x' * 13),
+            },
+        )
+        self.assertEqual(long_pw_resp.status_code, 200)
+        self.assertContains(long_pw_resp, 'Password must not exceed 15 characters.')
+        self.assertContains(long_pw_resp, 'Confirm Password must not exceed 15 characters.')
+
+    def test_registration_enforces_unique_email_and_username(self):
+        User.objects.create_user(
+            username='existinguser',
+            email='taken@gmail.com',
+            password='StrongUser#99',
+        )
+
+        dup_email_resp = self.client.post(
+            self.register_url,
+            {
+                'first_name': 'Alex',
+                'last_name': 'Smith',
+                'username': 'newuser',
+                'email': 'TAKEN@gmail.com',
+                'password': 'StrongUser#99',
+                'confirm_password': 'StrongUser#99',
+            },
+        )
+        self.assertEqual(dup_email_resp.status_code, 200)
+        self.assertContains(
+            dup_email_resp, 'An account with this email address already exists.'
+        )
+        self.assertFalse(User.objects.filter(username='newuser').exists())
+
+        dup_user_resp = self.client.post(
+            self.register_url,
+            {
+                'first_name': 'Alex',
+                'last_name': 'Smith',
+                'username': 'ExistingUser',
+                'email': 'fresh@gmail.com',
+                'password': 'StrongUser#99',
+                'confirm_password': 'StrongUser#99',
+            },
+        )
+        self.assertEqual(dup_user_resp.status_code, 200)
+        self.assertContains(dup_user_resp, 'A user with this username already exists.')
+
+
+class ForgotPasswordTests(TestCase):
+    def setUp(self):
+        self.forgot_url = reverse('forgot_password')
+        self.login_url = reverse('login')
+        self.user = User.objects.create_user(
+            username='resetuser',
+            email='reset.user@gmail.com',
+            password='StrongUser#99',
+            first_name='Reset',
+        )
+
+    def test_forgot_password_page_renders_required_elements(self):
+        response = self.client.get(self.forgot_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'forgot_password.html')
+        self.assertContains(response, 'Forgot Password?')
+        self.assertContains(response, 'Enter your registered email address.')
+        self.assertContains(response, 'type="email"')
+        self.assertContains(response, 'Send OTP')
+        self.assertContains(response, 'Back to Login')
+        self.assertContains(response, self.login_url)
+        self.assertNotContains(response, '<svg', status_code=200)
+
+    def test_send_otp_creates_hashed_otp_and_emails_registered_user(self):
+        response = self.client.post(
+            self.forgot_url,
+            {'email': 'Reset.User@Gmail.com'},
+            follow=True,
+        )
+        self.assertRedirects(response, self.forgot_url)
+        self.assertContains(response, 'If an account with that email exists')
+
+        otp_record = PasswordResetOTP.objects.get(user=self.user)
+        self.assertFalse(otp_record.is_used)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['reset.user@gmail.com'])
+
+        import re
+
+        match = re.search(r'\b(\d{6})\b', mail.outbox[0].body)
+        self.assertIsNotNone(match)
+        raw_otp = match.group(1)
+        self.assertNotEqual(otp_record.code_hash, raw_otp)
+        self.assertTrue(otp_record.verify_code(raw_otp))
+
+    def test_send_otp_unknown_email_does_not_leak_account_existence(self):
+        response = self.client.post(
+            self.forgot_url,
+            {'email': 'nonexistent@gmail.com'},
+            follow=True,
+        )
+        self.assertRedirects(response, self.forgot_url)
+        self.assertContains(response, 'If an account with that email exists')
+        self.assertEqual(PasswordResetOTP.objects.count(), 0)
+        self.assertEqual(len(mail.outbox), 0)

@@ -1,11 +1,21 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}Admin Login | Plexus Electro CRM{% endblock %}
-{% block body_class %}auth-layout{% endblock %}
+{% block body_class %}auth-page-wrap{% endblock %}
 
 {% block content %}
-<main class="auth-card">
-    <h1 class="auth-heading">Administrator Sign In</h1>
+<main class="auth-split-card">
+    <div class="auth-card-media" aria-hidden="true">
+        <img
+            src="{% static 'accounts/img/loginpage_image.jpg' %}?v=1"
+            alt=""
+            class="auth-card-image"
+        >
+    </div>
+
+    <div class="auth-card-form">
+        <h1 class="auth-heading">Administrator Sign In</h1>
     <p class="auth-description">Sign in with your authorized staff credentials to manage the CRM.</p>
 
     {% if messages %}
@@ -72,14 +82,18 @@
                 <div class="field-error">{{ form.password.errors|striptags }}</div>
             {% endif %}
             <div class="field-error" id="password-client-error" aria-live="polite" style="display: none;"></div>
+            <div class="forgot-password-row">
+                <a href="{% url 'forgot_password' %}" class="auth-link">Forgot Password?</a>
+            </div>
         </div>
 
         <button type="submit" class="btn btn-primary">Sign In</button>
     </form>
 
-    <footer class="auth-footer">
-        Authorized administrators only. Contact your system administrator for access.
-    </footer>
+        <footer class="auth-footer">
+            Don't have an account? <a href="{% url 'register' %}" class="auth-link">Register</a>
+        </footer>
+    </div>
 </main>
 {% endblock %}
 

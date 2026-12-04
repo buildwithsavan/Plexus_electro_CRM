@@ -1,0 +1,304 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Register | Plexus Electro CRM{% endblock %}
+{% block body_class %}register-page-wrap{% endblock %}
+
+{% block content %}
+<main class="register-split-card">
+    <div class="register-card-media" aria-hidden="true">
+        <img
+            src="{% static 'accounts/img/register_image.jpg' %}?v=1"
+            alt=""
+            class="register-card-image"
+        >
+    </div>
+
+    <div class="register-card-form">
+        <h1 class="auth-heading">Create Account</h1>
+    <p class="auth-description">Register a new user account to access Plexus Electro CRM.</p>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.level_tag|default:'info' }}" role="status">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if form.non_field_errors %}
+        <div class="alert alert-error" role="alert">
+            {{ form.non_field_errors }}
+        </div>
+    {% endif %}
+
+    <form id="register-form" method="post" action="{% url 'register' %}" novalidate>
+        {% csrf_token %}
+        {% if next %}
+            <input type="hidden" name="next" value="{{ next }}">
+        {% endif %}
+
+        <div class="form-group">
+            <label class="form-label" for="{{ form.first_name.id_for_label }}">{{ form.first_name.label }}</label>
+            <div class="input-wrapper">
+                {{ form.first_name }}
+            </div>
+            {% if form.first_name.errors %}
+                <div class="field-error">{{ form.first_name.errors|striptags }}</div>
+            {% endif %}
+            <div class="field-error" id="first-name-client-error" aria-live="polite" style="display: none;"></div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="{{ form.last_name.id_for_label }}">{{ form.last_name.label }}</label>
+            <div class="input-wrapper">
+                {{ form.last_name }}
+            </div>
+            {% if form.last_name.errors %}
+                <div class="field-error">{{ form.last_name.errors|striptags }}</div>
+            {% endif %}
+            <div class="field-error" id="last-name-client-error" aria-live="polite" style="display: none;"></div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+            <div class="input-wrapper">
+                {{ form.username }}
+            </div>
+            {% if form.username.errors %}
+                <div class="field-error">{{ form.username.errors|striptags }}</div>
+            {% endif %}
+            <div class="field-error" id="username-client-error" aria-live="polite" style="display: none;"></div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+            <div class="input-wrapper">
+                {{ form.email }}
+            </div>
+            {% if form.email.errors %}
+                <div class="field-error">{{ form.email.errors|striptags }}</div>
+            {% endif %}
+            <div class="field-error" id="email-client-error" aria-live="polite" style="display: none;"></div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+            <div class="input-wrapper">
+                {{ form.password }}
+                <button
+                    type="button"
+                    class="toggle-password"
+                    data-target="{{ form.password.id_for_label }}"
+                    aria-label="Show password"
+                    aria-pressed="false"
+                >
+                    <svg class="icon-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: block;">
+                        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                    <svg class="icon-eye-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: none;">
+                        <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
+                        <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
+                        <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
+                        <line x1="2" x2="22" y1="2" y2="22"></line>
+                    </svg>
+                </button>
+            </div>
+            {% if form.password.errors %}
+                <div class="field-error">{{ form.password.errors|striptags }}</div>
+            {% endif %}
+            <div class="field-error" id="password-client-error" aria-live="polite" style="display: none;"></div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="{{ form.confirm_password.id_for_label }}">{{ form.confirm_password.label }}</label>
+            <div class="input-wrapper">
+                {{ form.confirm_password }}
+                <button
+                    type="button"
+                    class="toggle-password"
+                    data-target="{{ form.confirm_password.id_for_label }}"
+                    aria-label="Show password"
+                    aria-pressed="false"
+                >
+                    <svg class="icon-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: block;">
+                        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                    <svg class="icon-eye-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: none;">
+                        <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
+                        <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
+                        <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
+                        <line x1="2" x2="22" y1="2" y2="22"></line>
+                    </svg>
+                </button>
+            </div>
+            {% if form.confirm_password.errors %}
+                <div class="field-error">{{ form.confirm_password.errors|striptags }}</div>
+            {% endif %}
+            <div class="field-error" id="confirm-password-client-error" aria-live="polite" style="display: none;"></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Register</button>
+    </form>
+
+        <footer class="auth-footer">
+            Already have an account? <a href="{% url 'login' %}" class="auth-link">Login</a>
+        </footer>
+    </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        const form = document.getElementById('register-form');
+        const firstNameInput = document.getElementById('{{ form.first_name.id_for_label }}');
+        const lastNameInput = document.getElementById('{{ form.last_name.id_for_label }}');
+        const usernameInput = document.getElementById('{{ form.username.id_for_label }}');
+        const emailInput = document.getElementById('{{ form.email.id_for_label }}');
+        const passwordInput = document.getElementById('{{ form.password.id_for_label }}');
+        const confirmPasswordInput = document.getElementById('{{ form.confirm_password.id_for_label }}');
+
+        const namePattern = /^[A-Za-z0-9 ]+$/;
+        const usernamePattern = /^[A-Za-z0-9]+$/;
+        const gmailPattern = /^[^\s@]+@gmail\.com$/i;
+        const maxLength15 = 15;
+
+        document.querySelectorAll('.toggle-password[data-target]').forEach(function (btn) {
+            const targetInput = document.getElementById(btn.getAttribute('data-target'));
+            if (!targetInput) return;
+            const eyeIcon = btn.querySelector('.icon-eye');
+            const eyeOffIcon = btn.querySelector('.icon-eye-off');
+
+            btn.addEventListener('click', function () {
+                const isHidden = targetInput.type === 'password';
+                targetInput.type = isHidden ? 'text' : 'password';
+                if (eyeIcon) eyeIcon.style.display = isHidden ? 'none' : 'block';
+                if (eyeOffIcon) eyeOffIcon.style.display = isHidden ? 'block' : 'none';
+                btn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+                btn.setAttribute('aria-pressed', String(isHidden));
+            });
+        });
+
+        function setFieldError(inputEl, errorEl, message) {
+            if (!inputEl || !errorEl) return;
+            if (message) {
+                errorEl.textContent = message;
+                errorEl.style.display = 'block';
+                inputEl.classList.add('input-error');
+            } else {
+                errorEl.textContent = '';
+                errorEl.style.display = 'none';
+                inputEl.classList.remove('input-error');
+            }
+        }
+
+        const validators = [
+            {
+                input: firstNameInput,
+                errorEl: document.getElementById('first-name-client-error'),
+                validate: function () {
+                    const val = firstNameInput.value.trim();
+                    if (!val) return 'First Name is required.';
+                    if (!namePattern.test(val)) return 'First Name may contain only letters, digits, and spaces.';
+                    return '';
+                },
+            },
+            {
+                input: lastNameInput,
+                errorEl: document.getElementById('last-name-client-error'),
+                validate: function () {
+                    const val = lastNameInput.value.trim();
+                    if (!val) return 'Last Name is required.';
+                    if (!namePattern.test(val)) return 'Last Name may contain only letters, digits, and spaces.';
+                    return '';
+                },
+            },
+            {
+                input: usernameInput,
+                errorEl: document.getElementById('username-client-error'),
+                validate: function () {
+                    const val = usernameInput.value.trim();
+                    if (!val) return 'Username is required.';
+                    if (val.length > maxLength15) return 'Username must not exceed 15 characters.';
+                    if (!usernamePattern.test(val)) return 'Username may contain only letters and digits (no symbols or spaces).';
+                    return '';
+                },
+            },
+            {
+                input: emailInput,
+                errorEl: document.getElementById('email-client-error'),
+                validate: function () {
+                    const val = emailInput.value.trim();
+                    if (!val) return 'Email is required.';
+                    if (!gmailPattern.test(val)) return 'Email must be a valid @gmail.com address.';
+                    return '';
+                },
+            },
+            {
+                input: passwordInput,
+                errorEl: document.getElementById('password-client-error'),
+                validate: function () {
+                    const val = passwordInput.value;
+                    if (!val) return 'Password is required.';
+                    if (val.length > maxLength15) return 'Password must not exceed 15 characters.';
+                    return '';
+                },
+            },
+            {
+                input: confirmPasswordInput,
+                errorEl: document.getElementById('confirm-password-client-error'),
+                validate: function () {
+                    const val = confirmPasswordInput.value;
+                    if (!val) return 'Confirm Password is required.';
+                    if (val.length > maxLength15) return 'Confirm Password must not exceed 15 characters.';
+                    if (passwordInput && val !== passwordInput.value) {
+                        return 'Password and Confirm Password do not match.';
+                    }
+                    return '';
+                },
+            },
+        ];
+
+        validators.forEach(function (item) {
+            if (!item.input) return;
+            item.input.addEventListener('input', function () {
+                if (!item.validate()) {
+                    setFieldError(item.input, item.errorEl, '');
+                }
+            });
+        });
+
+        if (passwordInput) {
+            const confirmValidator = validators[validators.length - 1];
+            passwordInput.addEventListener('input', function () {
+                if (confirmValidator.input && !confirmValidator.validate()) {
+                    setFieldError(confirmValidator.input, confirmValidator.errorEl, '');
+                }
+            });
+        }
+
+        if (form) {
+            form.addEventListener('submit', function (event) {
+                let firstInvalid = null;
+
+                validators.forEach(function (item) {
+                    if (!item.input) return;
+                    const message = item.validate();
+                    setFieldError(item.input, item.errorEl, message);
+                    if (message && !firstInvalid) {
+                        firstInvalid = item.input;
+                    }
+                });
+
+                if (firstInvalid) {
+                    event.preventDefault();
+                    firstInvalid.focus();
+                }
+            });
+        }
+    })();
+</script>
+{% endblock %}
