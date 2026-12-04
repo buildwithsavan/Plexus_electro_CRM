@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Verify OTP | Plexus Electro CRM{% endblock %}
+{% block body_class %}auth-page-wrap{% endblock %}
+
+{% block content %}
+<main class="auth-split-card">
+    <div class="auth-card-media" aria-hidden="true">
+        <img
+            src="{% static 'accounts/img/verify_otp_image.jpg' %}?v=1"
+            alt=""
+            class="auth-card-image"
+        >
+    </div>
+
+    <div class="auth-card-form">
+        <h1 class="auth-heading">Verify Your Email</h1>
+        <p class="auth-description">
+            Enter the 6-digit OTP sent to <strong>{{ reset_email }}</strong>.
+        </p>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.level_tag|default:'info' }}" role="status">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-error" role="alert">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'verify_otp' %}" novalidate>
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label class="form-label" for="{{ form.otp.id_for_label }}">{{ form.otp.label }}</label>
+                <div class="input-wrapper">
+                    {{ form.otp }}
+                </div>
+                {% if form.otp.errors %}
+                    <div class="field-error">{{ form.otp.errors|striptags }}</div>
+                {% endif %}
+            </div>
+
+            <button type="submit" class="btn btn-primary">Verify OTP</button>
+        </form>
+
+        <div class="otp-resend-section">
+            <form method="post" action="{% url 'resend_otp' %}" id="resend-otp-form">
+                {% csrf_token %}
+                <button
+                    type="submit"
+                    class="btn btn-secondary w-100"
+                    id="resend-otp-btn"
+                    data-wait="{{ resend_wait_seconds }}"
+                    {% if resend_wait_seconds > 0 %}disabled{% endif %}
+                >
+                    {% if resend_wait_seconds > 0 %}
+                        Resend OTP ({{ resend_wait_seconds }}s)
+                    {% else %}
+                        Resend OTP
+                    {% endif %}
+                </button>
+            </form>
+        </div>
+
+        <footer class="auth-footer">
+            <a href="{% url 'login' %}" class="auth-link">Back to Login</a>
+        </footer>
+    </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        const resendBtn = document.getElementById('resend-otp-btn');
+        if (!resendBtn) return;
+
+        let remaining = parseInt(resendBtn.getAttribute('data-wait') || '0', 10);
+        if (isNaN(remaining) || remaining <= 0) return;
+
+        const timer = window.setInterval(function () {
+            remaining -= 1;
+            if (remaining <= 0) {
+                window.clearInterval(timer);
+                resendBtn.disabled = false;
+                resendBtn.textContent = 'Resend OTP';
+            } else {
+                resendBtn.textContent = 'Resend OTP (' + remaining + 's)';
+            }
+        }, 1000);
+    })();
+</script>
+{% endblock %}

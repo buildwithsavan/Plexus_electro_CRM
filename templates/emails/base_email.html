@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block email_title %}Plexus Electro CRM{% endblock %}</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f5f5ff; font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; color: #2a2a4a;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f5f5ff; padding: 32px 16px;">
+        <tr>
+            <td align="center">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 560px; background-color: #ffffff; border: 1px solid #e0e0f0; border-radius: 12px; overflow: hidden;">
+                    <tr>
+                        <td style="height: 4px; background-color: #6e56cf; font-size: 0; line-height: 0;">&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 24px 32px 16px; border-bottom: 1px solid #e0e0f0;">
+                            <div style="font-size: 18px; font-weight: 700; color: #2a2a4a; letter-spacing: -0.02em;">
+                                Plexus Electro CRM
+                            </div>
+                            <div style="font-size: 12px; font-weight: 600; color: #6e56cf; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px;">
+                                {% block email_subtitle %}Account Notification{% endblock %}
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 28px 32px; font-size: 15px; line-height: 1.6; color: #2a2a4a;">
+                            {% block email_content %}{% endblock %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 18px 32px; background-color: #f0f0fa; border-top: 1px solid #e0e0f0; font-size: 12px; line-height: 1.5; color: #6c6c8a;">
+                            Plexus Electro CRM &bull; Automated message. Please do not reply directly to this email.
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

@@ -293,6 +293,35 @@ body {
     color: var(--muted-foreground);
 }
 
+.otp-input {
+    font-family: var(--font-mono);
+    letter-spacing: 0.35em;
+    text-align: center;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.otp-input::placeholder {
+    font-family: var(--font-sans);
+    letter-spacing: normal;
+    font-size: 0.95rem;
+    font-weight: 400;
+}
+
+.otp-resend-section {
+    margin-top: 0.85rem;
+}
+
+.otp-resend-section .btn-secondary {
+    width: 100%;
+    padding: 0.72rem 1rem;
+}
+
+.otp-resend-section .btn-secondary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 .forgot-password-row {
     display: flex;
     justify-content: flex-end;

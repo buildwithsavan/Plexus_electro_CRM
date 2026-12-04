@@ -2,7 +2,6 @@ import re
 from django import forms
 from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth import get_user_model
-from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
 GMAIL_EMAIL_RE = re.compile(r'^[^\s@]+@gmail\.com$', re.IGNORECASE)
@@ -209,19 +208,6 @@ class RegistrationForm(forms.ModelForm):
 
         if password and confirm_password and password != confirm_password:
             self.add_error('confirm_password', 'Password and Confirm Password do not match.')
-            return cleaned_data
-
-        if password:
-            candidate = User(
-                username=cleaned_data.get('username', ''),
-                email=cleaned_data.get('email', ''),
-                first_name=cleaned_data.get('first_name', ''),
-                last_name=cleaned_data.get('last_name', ''),
-            )
-            try:
-                validate_password(password, user=candidate)
-            except ValidationError as exc:
-                self.add_error('password', exc)
 
         return cleaned_data
 
@@ -258,3 +244,95 @@ class ForgotPasswordForm(forms.Form):
 
     def clean_email(self):
         return (self.cleaned_data.get('email') or '').strip().lower()
+
+
+class OTPVerifyForm(forms.Form):
+    """Form to verify the 6-digit OTP sent to the user's email."""
+
+    otp = forms.CharField(
+        label='OTP',
+        max_length=6,
+        min_length=6,
+        required=True,
+        error_messages={
+            'min_length': 'Please enter the 6-digit OTP.',
+            'max_length': 'OTP must be 6 digits.',
+        },
+        widget=forms.TextInput(
+            attrs={
+                'class': 'form-input otp-input',
+                'placeholder': 'Enter 6-digit OTP',
+                'inputmode': 'numeric',
+                'autocomplete': 'one-time-code',
+                'maxlength': '6',
+                'autofocus': True,
+            }
+        ),
+    )
+
+    def clean_otp(self):
+        code = (self.cleaned_data.get('otp') or '').strip()
+        if not code.isdigit() or len(code) != 6:
+            raise ValidationError('Please enter a valid 6-digit numeric OTP.')
+        return code
+
+
+class ResetPasswordForm(forms.Form):
+    """Form to set a new password after OTP verification."""
+
+    new_password = forms.CharField(
+        label='New Password',
+        strip=False,
+        max_length=MAX_PASSWORD_LENGTH,
+        error_messages={
+            'max_length': f'Password must not exceed {MAX_PASSWORD_LENGTH} characters.',
+        },
+        widget=forms.PasswordInput(
+            attrs={
+                'class': 'form-input password-input',
+                'placeholder': 'Enter new password',
+                'autocomplete': 'new-password',
+                'maxlength': str(MAX_PASSWORD_LENGTH),
+                'autofocus': True,
+            }
+        ),
+    )
+    confirm_new_password = forms.CharField(
+        label='Confirm New Password',
+        strip=False,
+        max_length=MAX_PASSWORD_LENGTH,
+        error_messages={
+            'max_length': (
+                f'Confirm New Password must not exceed {MAX_PASSWORD_LENGTH} characters.'
+            ),
+        },
+        widget=forms.PasswordInput(
+            attrs={
+                'class': 'form-input password-input',
+                'placeholder': 'Confirm new password',
+                'autocomplete': 'new-password',
+                'maxlength': str(MAX_PASSWORD_LENGTH),
+            }
+        ),
+    )
+
+    def __init__(self, user=None, *args, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean(self):
+        cleaned_data = super().clean()
+        new_password = cleaned_data.get('new_password')
+        confirm_new_password = cleaned_data.get('confirm_new_password')
+
+        if (
+            new_password
+            and confirm_new_password
+            and new_password != confirm_new_password
+        ):
+            self.add_error(
+                'confirm_new_password',
+                'New Password and Confirm New Password do not match.',
+            )
+
+        return cleaned_data

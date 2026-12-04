@@ -6,6 +6,9 @@ from .views import (
     AdminLogoutView,
     ForgotPasswordView,
     RegisterView,
+    ResendOTPView,
+    ResetPasswordView,
+    VerifyOTPView,
 )
 
 urlpatterns = [
@@ -14,4 +17,7 @@ urlpatterns = [
     path('logout/', AdminLogoutView.as_view(), name='logout'),
     path('register/', RegisterView.as_view(), name='register'),
     path('forgot-password/', ForgotPasswordView.as_view(), name='forgot_password'),
+    path('verify-otp/', VerifyOTPView.as_view(), name='verify_otp'),
+    path('resend-otp/', ResendOTPView.as_view(), name='resend_otp'),
+    path('reset-password/', ResetPasswordView.as_view(), name='reset_password'),
 ]

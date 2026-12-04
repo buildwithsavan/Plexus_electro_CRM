@@ -443,6 +443,23 @@ class RegistrationTests(TestCase):
         self.assertContains(long_pw_resp, 'Password must not exceed 15 characters.')
         self.assertContains(long_pw_resp, 'Confirm Password must not exceed 15 characters.')
 
+    def test_registration_allows_short_and_username_similar_passwords(self):
+        response = self.client.post(
+            self.register_url,
+            {
+                'first_name': 'Savan',
+                'last_name': 'Patel',
+                'username': 'savan',
+                'email': 'savan@gmail.com',
+                'password': 'savan',
+                'confirm_password': 'savan',
+            },
+            follow=True,
+        )
+        self.assertRedirects(response, self.login_url)
+        user = User.objects.get(username='savan')
+        self.assertTrue(user.check_password('savan'))
+
     def test_registration_enforces_unique_email_and_username(self):
         User.objects.create_user(
             username='existinguser',
@@ -485,6 +502,9 @@ class RegistrationTests(TestCase):
 class ForgotPasswordTests(TestCase):
     def setUp(self):
         self.forgot_url = reverse('forgot_password')
+        self.verify_url = reverse('verify_otp')
+        self.resend_url = reverse('resend_otp')
+        self.reset_url = reverse('reset_password')
         self.login_url = reverse('login')
         self.user = User.objects.create_user(
             username='resetuser',
@@ -497,6 +517,8 @@ class ForgotPasswordTests(TestCase):
         response = self.client.get(self.forgot_url)
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'forgot_password.html')
+        self.assertContains(response, 'auth-split-card')
+        self.assertContains(response, 'accounts/img/forgot_password_image.jpg')
         self.assertContains(response, 'Forgot Password?')
         self.assertContains(response, 'Enter your registered email address.')
         self.assertContains(response, 'type="email"')
@@ -505,21 +527,29 @@ class ForgotPasswordTests(TestCase):
         self.assertContains(response, self.login_url)
         self.assertNotContains(response, '<svg', status_code=200)
 
-    def test_send_otp_creates_hashed_otp_and_emails_registered_user(self):
+    def test_send_otp_stores_session_and_emails_registered_user(self):
         response = self.client.post(
             self.forgot_url,
             {'email': 'Reset.User@Gmail.com'},
             follow=True,
         )
-        self.assertRedirects(response, self.forgot_url)
-        self.assertContains(response, 'If an account with that email exists')
+        self.assertRedirects(response, self.verify_url)
+        self.assertTemplateUsed(response, 'verify_otp.html')
+        self.assertContains(response, 'auth-split-card')
+        self.assertContains(response, 'accounts/img/verify_otp_image.jpg')
+        self.assertContains(response, 'Verify Your Email')
+        self.assertContains(response, 'Verify OTP')
+        self.assertContains(response, 'Resend OTP')
+        self.assertNotContains(
+            response,
+            'A 6-digit OTP has been sent to your registered email address.',
+            status_code=200,
+        )
 
         otp_record = PasswordResetOTP.objects.get(user=self.user)
         self.assertFalse(otp_record.is_used)
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ['reset.user@gmail.com'])
-
-        import re
 
         match = re.search(r'\b(\d{6})\b', mail.outbox[0].body)
         self.assertIsNotNone(match)
@@ -527,13 +557,135 @@ class ForgotPasswordTests(TestCase):
         self.assertNotEqual(otp_record.code_hash, raw_otp)
         self.assertTrue(otp_record.verify_code(raw_otp))
 
-    def test_send_otp_unknown_email_does_not_leak_account_existence(self):
+        session = self.client.session
+        self.assertEqual(session.get('reset_otp'), raw_otp)
+        self.assertEqual(session.get('reset_email'), 'reset.user@gmail.com')
+        self.assertGreater(session.get('otp_expiry', 0), time.time())
+        self.assertEqual(session.get('otp_attempts'), 0)
+        self.assertFalse(session.get('otp_verified'))
+
+        self.assertEqual(len(mail.outbox[0].alternatives), 1)
+        html_content, mime_type = mail.outbox[0].alternatives[0]
+        self.assertEqual(mime_type, 'text/html')
+        self.assertIn(raw_otp, html_content)
+        self.assertIn('Plexus Electro CRM', html_content)
+        self.assertIn('#6e56cf', html_content)
+        self.assertIn('#f5f5ff', html_content)
+        self.assertNotIn('<svg', html_content)
+
+    def test_send_otp_unknown_email_rejected_without_sending_otp(self):
         response = self.client.post(
             self.forgot_url,
             {'email': 'nonexistent@gmail.com'},
-            follow=True,
         )
-        self.assertRedirects(response, self.forgot_url)
-        self.assertContains(response, 'If an account with that email exists')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response, 'No active account is registered with this email address.'
+        )
         self.assertEqual(PasswordResetOTP.objects.count(), 0)
         self.assertEqual(len(mail.outbox), 0)
+        self.assertNotIn('reset_otp', self.client.session)
+
+    def test_verify_otp_requires_active_session(self):
+        response = self.client.get(self.verify_url, follow=True)
+        self.assertRedirects(response, self.forgot_url)
+
+    def test_verify_otp_expired_clears_session_and_redirects(self):
+        self.client.post(self.forgot_url, {'email': 'reset.user@gmail.com'})
+        session = self.client.session
+        otp = session['reset_otp']
+        session['otp_expiry'] = time.time() - 10
+        session.save()
+
+        response = self.client.post(self.verify_url, {'otp': otp}, follow=True)
+        self.assertRedirects(response, self.forgot_url)
+        self.assertContains(response, 'Your OTP has expired.')
+        self.assertNotIn('reset_otp', self.client.session)
+        self.assertNotIn('reset_email', self.client.session)
+
+    def test_verify_otp_limits_attempts_and_clears_session(self):
+        self.client.post(self.forgot_url, {'email': 'reset.user@gmail.com'})
+        wrong_otp = '000000' if self.client.session['reset_otp'] != '000000' else '111111'
+
+        for attempt in range(4):
+            resp = self.client.post(self.verify_url, {'otp': wrong_otp})
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, f'{4 - attempt} attempt(s) remaining.')
+            self.assertIn('reset_otp', self.client.session)
+
+        final_resp = self.client.post(self.verify_url, {'otp': wrong_otp}, follow=True)
+        self.assertRedirects(final_resp, self.forgot_url)
+        self.assertContains(final_resp, 'Too many invalid OTP attempts.')
+        self.assertNotIn('reset_otp', self.client.session)
+        self.assertNotIn('reset_email', self.client.session)
+
+    def test_resend_otp_enforces_cooldown_then_issues_new_otp(self):
+        self.client.post(self.forgot_url, {'email': 'reset.user@gmail.com'})
+        first_otp = self.client.session['reset_otp']
+
+        early_resp = self.client.post(self.resend_url, follow=True)
+        self.assertRedirects(early_resp, self.verify_url)
+        self.assertContains(early_resp, 'before requesting a new OTP.')
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(self.client.session['reset_otp'], first_otp)
+
+        session = self.client.session
+        session['otp_resend_available_at'] = time.time() - 5
+        session.save()
+
+        ok_resp = self.client.post(self.resend_url, follow=True)
+        self.assertRedirects(ok_resp, self.verify_url)
+        self.assertContains(ok_resp, 'A new 6-digit OTP has been sent')
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertGreater(self.client.session['otp_expiry'], time.time())
+
+    def test_reset_password_requires_verified_otp_session(self):
+        direct_resp = self.client.get(self.reset_url, follow=True)
+        self.assertRedirects(direct_resp, self.forgot_url)
+
+        self.client.post(self.forgot_url, {'email': 'reset.user@gmail.com'})
+        unverified_resp = self.client.get(self.reset_url, follow=True)
+        self.assertRedirects(unverified_resp, self.forgot_url)
+
+    def test_full_otp_verification_and_password_reset_flow(self):
+        self.client.post(self.forgot_url, {'email': 'reset.user@gmail.com'})
+        otp = self.client.session['reset_otp']
+
+        verify_resp = self.client.post(self.verify_url, {'otp': otp}, follow=True)
+        self.assertRedirects(verify_resp, self.reset_url)
+        self.assertTemplateUsed(verify_resp, 'reset_password.html')
+        self.assertContains(verify_resp, 'auth-split-card')
+        self.assertContains(verify_resp, 'accounts/img/reset_password_image.jpg')
+        self.assertContains(verify_resp, 'New Password')
+        self.assertContains(verify_resp, 'Confirm New Password')
+        self.assertContains(verify_resp, 'Reset Password')
+        self.assertContains(verify_resp, 'data-target="id_new_password"')
+        self.assertContains(verify_resp, 'data-target="id_confirm_new_password"')
+
+        session_after_verify = self.client.session
+        self.assertNotIn('reset_otp', session_after_verify)
+        self.assertTrue(session_after_verify.get('otp_verified'))
+
+        mismatch_resp = self.client.post(
+            self.reset_url,
+            {'new_password': 'NewPass#123', 'confirm_new_password': 'OtherPass#1'},
+        )
+        self.assertEqual(mismatch_resp.status_code, 200)
+        self.assertContains(
+            mismatch_resp, 'New Password and Confirm New Password do not match.'
+        )
+
+        reset_resp = self.client.post(
+            self.reset_url,
+            {'new_password': 'NewPass#123', 'confirm_new_password': 'NewPass#123'},
+            follow=True,
+        )
+        self.assertRedirects(reset_resp, self.login_url)
+        self.assertContains(reset_resp, 'Your password has been reset successfully.')
+
+        self.user.refresh_from_db()
+        self.assertNotEqual(self.user.password, 'NewPass#123')
+        self.assertTrue(self.user.check_password('NewPass#123'))
+        self.assertFalse(self.user.check_password('StrongUser#99'))
+        self.assertNotIn('otp_verified', self.client.session)
+        self.assertNotIn('reset_email', self.client.session)
